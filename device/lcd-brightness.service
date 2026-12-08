@@ -1,0 +1,6 @@
+[Unit]
+Description=NanoKVM-Desk LCD backlight schedule
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/lcd-brightness.sh auto

@@ -1,0 +1,17 @@
+[Unit]
+Description=NanoKVM-Desk backlight HTTP bridge
+Documentation=https://github.com/VadimKryuchkov/nanokvm-desk-brightness
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Optional: put ALLOW="192.168.1." there to limit which networks may call it.
+EnvironmentFile=-/etc/nanokvm-brightness.env
+ExecStart=/usr/local/bin/nanokvm-brightness.py --token-file /etc/nanokvm-brightness.token
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=no
+
+[Install]
+WantedBy=multi-user.target

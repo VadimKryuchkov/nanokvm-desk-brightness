@@ -1,0 +1,13 @@
+[Unit]
+Description=Apply the NanoKVM-Desk LCD backlight schedule
+
+[Timer]
+# Re-apply every 15 minutes. That is also what repairs the value after the
+# NanoKVM app wakes the panel with its own stored brightness.
+OnBootSec=45
+OnCalendar=*:0/15
+AccuracySec=30s
+Persistent=false
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,58 @@
+# Alternative to the custom integration: a plain YAML package.
+# Drop it into <config>/packages/ (packages: !include_dir_named packages in
+# configuration.yaml) and put the token into <config>/secrets.yaml as
+#   nanokvm_token: "<contents of /etc/nanokvm-brightness.token>"
+# Adjust host/port to your device.
+#
+# Entities created:
+#   sensor.nanokvm_backlight     raw backlight level 0..100
+#   light.nanokvm_screen         slider 0..255, mapped through gamma 3 like the
+#                                NanoKVM app does, so it feels the same
+#   binary_sensor.nanokvm_online bridge reachable
+
+rest:
+  - resource: http://192.168.1.50:8099/brightness
+    headers:
+      X-Auth-Token: !secret nanokvm_token
+    scan_interval: 30
+    sensor:
+      - name: "NanoKVM backlight"
+        unique_id: nanokvm_backlight
+        value_template: "{{ value_json.value }}"
+        unit_of_measurement: "%"
+        icon: mdi:brightness-5
+
+rest_command:
+  nanokvm_set_brightness:
+    url: http://192.168.1.50:8099/brightness
+    method: POST
+    headers:
+      X-Auth-Token: !secret nanokvm_token
+      Content-Type: application/json
+    payload: '{"value": {{ raw | int(0) }}}'
+    timeout: 10
+
+template:
+  - light:
+      - name: "NanoKVM screen"
+        unique_id: nanokvm_screen
+        icon: mdi:monitor-dashboard
+        level: "{{ ((states('sensor.nanokvm_backlight') | float(0) / 100) ** 0.3333 * 255) | round(0) | int }}"
+        state: "{{ 'on' if (states('sensor.nanokvm_backlight') | float(0)) > 0 else 'off' }}"
+        turn_on:
+          - action: rest_command.nanokvm_set_brightness
+            data:
+              raw: 51
+        turn_off:
+          - action: rest_command.nanokvm_set_brightness
+            data:
+              raw: 0
+        set_level:
+          - action: rest_command.nanokvm_set_brightness
+            data:
+              raw: "{{ ((brightness | int(0) / 255) ** 3 * 100) | round(0) | int }}"
+  - binary_sensor:
+      - name: "NanoKVM online"
+        unique_id: nanokvm_online
+        device_class: connectivity
+        state: "{{ 'on' if states('sensor.nanokvm_backlight') not in ['unknown', 'unavailable'] else 'off' }}"
